@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+python38_32_env/
+build/
+farm_data.db
+.venv/
+env/
+python-3.8.10.exe
+uv.zip
+uv_bin/
