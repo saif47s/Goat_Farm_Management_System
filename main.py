@@ -32,6 +32,7 @@ from modules.breeding_ui import BreedingFrame
 from modules.finance_ui import FinanceFrame
 from modules.feed_ui import FeedFrame
 from modules.recycle_bin_ui import RecycleBinFrame
+from modules.backup_ui import BackupRestoreFrame
 
 
 # ---------------------------------------------------------------------------
@@ -49,6 +50,7 @@ NAV_ITEMS = [
     ("💰", "Finance"),
     ("🌾", "Feed & Inventory"),
     ("🗑️", "Recycle Bin"),
+    ("🔄", "Backup & Sync"),
 ]
 
 
@@ -79,6 +81,7 @@ class GoatFarmApp(ctk.CTk):
             "Finance": FinanceFrame,
             "Feed & Inventory": FeedFrame,
             "Recycle Bin": RecycleBinFrame,
+            "Backup & Sync": BackupRestoreFrame,
         }
 
         self.show_frame("Dashboard")
@@ -107,7 +110,7 @@ class GoatFarmApp(ctk.CTk):
 
         ctk.CTkLabel(brand, text="Goat Farm", font=theme.get_font("logo"),
                      text_color=theme.COLORS["sidebar_text"]).grid(row=0, column=1, sticky="w")
-        ctk.CTkLabel(brand, text="MANAGER", font=theme.font(10, "bold"),
+        ctk.CTkLabel(brand, text="MANAGEMENT SYSTEM", font=theme.font(10, "bold"),
                      text_color=theme.COLORS["sidebar_text_muted"]).grid(row=1, column=1, sticky="w")
 
         # --- Divider ---

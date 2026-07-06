@@ -59,6 +59,12 @@ class FinanceFormModal(ctk.CTkToplevel):
                                                 fg_color=theme.c("primary"), button_color=theme.c("primary_hover"))
         self.category_menu.pack(fill="x", padx=16)
 
+        active_goats = [r["tag_number"] for r in db_manager.fetch_all("SELECT tag_number FROM goat_profile WHERE is_deleted=0 AND status='Active' ORDER BY tag_number")]
+        field_label("Goat ID (For Sale)")
+        self.goat_menu = ctk.CTkOptionMenu(form, values=["None"] + active_goats, height=34,
+                                                fg_color=theme.c("primary"), button_color=theme.c("primary_hover"))
+        self.goat_menu.pack(fill="x", padx=16)
+
         field_label("Amount", required=True)
         self.amount_entry = ctk.CTkEntry(form, placeholder_text="0.00", height=34)
         self.amount_entry.pack(fill="x", padx=16)
@@ -112,6 +118,18 @@ class FinanceFormModal(ctk.CTkToplevel):
         if not amount or not validate_number(amount, allow_blank=False):
             show_error("Validation Error", "Amount is required and must be a number.")
             return
+
+        goat_id = self.goat_menu.get()
+        if type_ == "Income" and category == "Sale" and goat_id != "None":
+            # Append goat info to description
+            prefix = f"[Goat Sold: {goat_id}]"
+            description = f"{prefix} {description}".strip()
+            
+            # Update Goat Profile status to 'Sold'
+            db_manager.execute_query(
+                "UPDATE goat_profile SET status='Sold' WHERE tag_number=?",
+                (goat_id,)
+            )
 
         if self.selected_id:
             db_manager.execute_query(

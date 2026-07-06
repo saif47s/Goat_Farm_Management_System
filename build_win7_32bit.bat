@@ -18,10 +18,10 @@ echo [3/4] Installing required libraries...
 "%PY_DIR%\python.exe" -m pip install customtkinter pyinstaller
 
 echo [4/4] Building the 32-bit executable...
-"%PY_DIR%\Scripts\pyinstaller.exe" --noconfirm --onefile --windowed --name "GoatFarmManager_Win7_32bit" --add-data "database;database" --add-data "modules;modules" --collect-data customtkinter main.py
+"%PY_DIR%\Scripts\pyinstaller.exe" --noconfirm --onedir --windowed --name "GoatFarmManager_Win7_32bit_FAST" --add-data "database;database" --add-data "modules;modules" --collect-data customtkinter main.py
 
 echo.
 echo ====================================================
 echo Build Complete!
-echo You can find GoatFarmManager_Win7_32bit.exe inside the dist folder.
+echo You can find GoatFarmManager_Win7_32bit_FAST folder inside the dist folder.
 echo ====================================================

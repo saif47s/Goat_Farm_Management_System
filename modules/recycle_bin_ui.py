@@ -7,16 +7,16 @@ from modules.ui_helpers import (
 
 MODULE_QUERIES = {
     "Goat Profile": {
-        "query": "SELECT goat_id, tag_number, gender, status FROM goat_profile WHERE is_deleted=1",
-        "id_col": "goat_id",
+        "query": "SELECT tag_number, gender, status FROM goat_profile WHERE is_deleted=1",
+        "id_col": "tag_number",
         "desc_col": "tag_number",
         "table": "goat_profile",
-        "pk": "goat_id"
+        "pk": "tag_number"
     },
     "Health Records": {
-        "query": "SELECT record_id, goat_id, disease_name FROM health_record WHERE is_deleted=1",
+        "query": "SELECT record_id, goat_id, medicine_name, record_type FROM health_record WHERE is_deleted=1",
         "id_col": "record_id",
-        "desc_col": "disease_name",
+        "desc_col": "record_type",
         "table": "health_record",
         "pk": "record_id"
     },
@@ -102,7 +102,7 @@ class RecycleBinFrame(ctk.CTkFrame):
             for r in rows:
                 desc = str(r[conf["desc_col"]])
                 if mod == "Health Records":
-                    desc = f"Goat: {r['goat_id']} | Disease: {desc}"
+                    desc = f"Goat: {r['goat_id']} | Type: {desc} | Med: {r['medicine_name'] or ''}"
                 elif mod == "Breeding":
                     desc = f"Female: {desc} | Male: {r['male_id']}"
                 elif mod == "Finance":

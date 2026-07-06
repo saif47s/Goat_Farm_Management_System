@@ -218,7 +218,14 @@ class ProfileFrame(ctk.CTkFrame):
         btn_edit = make_button(action_bar, "✏️ Edit Record", self._on_edit_record, kind="secondary")
         btn_edit.pack(side="left", padx=(0, 10))
         btn_del = make_button(action_bar, "🗑️ Delete", self.delete_record, kind="danger")
-        btn_del.pack(side="left")
+        btn_del.pack(side="left", padx=(0, 20))
+
+        # Search bar
+        self.search_var = ctk.StringVar()
+        search_entry = ctk.CTkEntry(action_bar, textvariable=self.search_var, placeholder_text="Search Goat ID...", width=150)
+        search_entry.pack(side="left", padx=(0, 10))
+        btn_search = make_button(action_bar, "🔍 Search", self.refresh, kind="primary")
+        btn_search.pack(side="left")
 
         self._build_table()
         self.refresh()
@@ -231,7 +238,13 @@ class ProfileFrame(ctk.CTkFrame):
             ("horns", "Horns", 70), ("status", "Status", 80)
         ]
         self.card, self.tree = make_treeview(self, columns, height=15)
-        self.card.grid(row=2, column=0, padx=24, pady=(0, 24), sticky="nsew")
+        self.card.grid(row=2, column=0, padx=24, pady=(0, 10), sticky="nsew")
+        
+        bottom_frame = ctk.CTkFrame(self, fg_color="transparent")
+        bottom_frame.grid(row=3, column=0, padx=24, pady=(0, 24), sticky="ew")
+        self.lbl_count = ctk.CTkLabel(bottom_frame, text="Total Records: 0", font=theme.get_font("caption"), text_color=theme.c("text_muted"))
+        self.lbl_count.pack(side="left")
+
         self.tree.bind("<<TreeviewSelect>>", self._on_row_select)
         self.tree.bind("<Double-1>", self._on_double_click)
 
@@ -279,10 +292,34 @@ class ProfileFrame(ctk.CTkFrame):
     def refresh(self):
         for row in self.tree.get_children():
             self.tree.delete(row)
-        rows = db_manager.fetch_all(
-            "SELECT tag_number, gender, breed, mother_id, father_id, source, "
-            "dob, color, has_horns, status FROM goat_profile WHERE is_deleted=0 ORDER BY tag_number"
-        )
+            
+        search_term = self.search_var.get().strip()
+        if search_term:
+            terms = search_term.split()
+            query_conditions = []
+            params = []
+            for term in terms:
+                query_conditions.append("(tag_number LIKE ? OR breed LIKE ? OR LOWER(gender) = ? OR source LIKE ?)")
+                like_term = f"%{term}%"
+                params.extend([like_term, like_term, term.lower(), like_term])
+            
+            where_clause = " AND ".join(query_conditions)
+            
+            query = (
+                "SELECT tag_number, gender, breed, mother_id, father_id, source, "
+                "dob, color, has_horns, status FROM goat_profile "
+                f"WHERE is_deleted=0 AND {where_clause} ORDER BY tag_number"
+            )
+            rows = db_manager.fetch_all(query, tuple(params))
+        else:
+            rows = db_manager.fetch_all(
+                "SELECT tag_number, gender, breed, mother_id, father_id, source, "
+                "dob, color, has_horns, status FROM goat_profile "
+                "WHERE is_deleted=0 ORDER BY tag_number"
+            )
+
+        if hasattr(self, "lbl_count"):
+            self.lbl_count.configure(text=f"Total Records Match: {len(rows)}")
         for i, r in enumerate(rows):
             insert_row(self.tree, (
                 r["tag_number"], r["gender"], r["breed"] or "",

@@ -376,6 +376,106 @@ def get_goat_lineage(tag_number):
     }
 
 
+def merge_databases(source_db_path):
+    """
+    Merge records from source_db_path into the current database.
+    Strategy:
+    - goat_profile: INSERT OR IGNORE based on tag_number.
+    - other tables: fetch all from source, check if exact match exists, if not INSERT.
+    """
+    if not os.path.exists(source_db_path):
+        raise FileNotFoundError("Source database not found.")
+
+    source_conn = sqlite3.connect(source_db_path)
+    source_conn.row_factory = sqlite3.Row
+    src_cur = source_conn.cursor()
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    try:
+        # Merge goat_profile
+        src_cur.execute("SELECT * FROM goat_profile")
+        goats = src_cur.fetchall()
+        for g in goats:
+            cur.execute('''
+                INSERT OR IGNORE INTO goat_profile (
+                    tag_number, gender, breed, mother_id, father_id, source, dob, color, has_horns, status, is_deleted
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (g['tag_number'], g['gender'], g['breed'], g['mother_id'], g['father_id'], 
+                  g['source'], g['dob'], g['color'], g['has_horns'], g['status'], g['is_deleted']))
+
+        # Merge health_record
+        src_cur.execute("SELECT * FROM health_record")
+        health = src_cur.fetchall()
+        for h in health:
+            cur.execute('''
+                SELECT 1 FROM health_record 
+                WHERE goat_id=? AND record_type=? AND medicine_name=? AND administered_date=? AND cost=? AND is_deleted=?
+            ''', (h['goat_id'], h['record_type'], h['medicine_name'], h['administered_date'], h['cost'], h['is_deleted']))
+            if not cur.fetchone():
+                cur.execute('''
+                    INSERT INTO health_record (
+                        goat_id, record_type, medicine_name, administered_date, next_due_date, cost, is_deleted
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ''', (h['goat_id'], h['record_type'], h['medicine_name'], h['administered_date'], 
+                      h['next_due_date'], h['cost'], h['is_deleted']))
+
+        # Merge breeding_record
+        src_cur.execute("SELECT * FROM breeding_record")
+        breeding = src_cur.fetchall()
+        for b in breeding:
+            cur.execute('''
+                SELECT 1 FROM breeding_record 
+                WHERE female_id=? AND male_id=? AND mating_date=? AND status=? AND is_deleted=?
+            ''', (b['female_id'], b['male_id'], b['mating_date'], b['status'], b['is_deleted']))
+            if not cur.fetchone():
+                cur.execute('''
+                    INSERT INTO breeding_record (
+                        female_id, male_id, mating_date, expected_delivery, status, kids_born, is_deleted
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ''', (b['female_id'], b['male_id'], b['mating_date'], b['expected_delivery'], 
+                      b['status'], b['kids_born'], b['is_deleted']))
+
+        # Merge finance_record
+        src_cur.execute("SELECT * FROM finance_record")
+        finance = src_cur.fetchall()
+        for f in finance:
+            cur.execute('''
+                SELECT 1 FROM finance_record 
+                WHERE date=? AND type=? AND category=? AND amount=? AND description=? AND is_deleted=?
+            ''', (f['date'], f['type'], f['category'], f['amount'], f['description'], f['is_deleted']))
+            if not cur.fetchone():
+                cur.execute('''
+                    INSERT INTO finance_record (
+                        date, type, category, amount, description, is_deleted
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                ''', (f['date'], f['type'], f['category'], f['amount'], f['description'], f['is_deleted']))
+
+        # Merge feed_inventory
+        src_cur.execute("SELECT * FROM feed_inventory")
+        feed = src_cur.fetchall()
+        for f in feed:
+            cur.execute('''
+                SELECT 1 FROM feed_inventory 
+                WHERE item_name=? AND date_added=? AND quantity_added=? AND is_deleted=?
+            ''', (f['item_name'], f['date_added'], f['quantity_added'], f['is_deleted']))
+            if not cur.fetchone():
+                cur.execute('''
+                    INSERT INTO feed_inventory (
+                        item_name, quantity_added, date_added, daily_usage, current_stock, is_deleted
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                ''', (f['item_name'], f['quantity_added'], f['date_added'], f['daily_usage'], f['current_stock'], f['is_deleted']))
+
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        raise e
+    finally:
+        source_conn.close()
+        conn.close()
+
+
 # ---------------------------------------------------------------------------
 # Allow running this file directly to (re)initialize the DB for quick testing
 # ---------------------------------------------------------------------------

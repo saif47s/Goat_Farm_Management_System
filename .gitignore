@@ -8,3 +8,5 @@ env/
 python-3.8.10.exe
 uv.zip
 uv_bin/
+dist/
+*.spec

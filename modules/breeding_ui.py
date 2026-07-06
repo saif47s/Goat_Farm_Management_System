@@ -176,7 +176,14 @@ class BreedingFrame(ctk.CTkFrame):
         btn_edit = make_button(action_bar, "✏️ Edit Record", self._on_edit_record, kind="secondary")
         btn_edit.pack(side="left", padx=(0, 10))
         btn_del = make_button(action_bar, "🗑️ Delete", self.delete_record, kind="danger")
-        btn_del.pack(side="left")
+        btn_del.pack(side="left", padx=(0, 20))
+
+        # Search bar
+        self.search_var = ctk.StringVar()
+        search_entry = ctk.CTkEntry(action_bar, textvariable=self.search_var, placeholder_text="Search Goat ID...", width=150)
+        search_entry.pack(side="left", padx=(0, 10))
+        btn_search = make_button(action_bar, "🔍 Search", self.refresh, kind="primary")
+        btn_search.pack(side="left")
 
         self._build_table()
         self.refresh()
@@ -198,10 +205,20 @@ class BreedingFrame(ctk.CTkFrame):
     def refresh(self):
         for row in self.tree.get_children():
             self.tree.delete(row)
-        rows = db_manager.fetch_all(
-            "SELECT * FROM breeding_record WHERE is_deleted = 0 ORDER BY "
-            "COALESCE(expected_delivery, '9999-99-99')"
-        )
+            
+        search_term = self.search_var.get().strip()
+        if search_term:
+            query = (
+                "SELECT * FROM breeding_record WHERE is_deleted = 0 "
+                "AND (female_id LIKE ? OR male_id LIKE ?) "
+                "ORDER BY COALESCE(expected_delivery, '9999-99-99')"
+            )
+            rows = db_manager.fetch_all(query, (f"%{search_term}%", f"%{search_term}%"))
+        else:
+            rows = db_manager.fetch_all(
+                "SELECT * FROM breeding_record WHERE is_deleted = 0 ORDER BY "
+                "COALESCE(expected_delivery, '9999-99-99')"
+            )
         for i, r in enumerate(rows):
             insert_row(self.tree, (
                 r["breeding_id"], r["female_id"], r["male_id"] or "-",
